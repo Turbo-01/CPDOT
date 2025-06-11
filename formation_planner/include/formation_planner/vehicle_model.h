@@ -1,6 +1,6 @@
 //
 // Created by weijian on 17/11/23.
-//
+//2次提交
 #include "math/pose.h"
 #include "math/box2d.h"
 #include <tuple>
@@ -9,8 +9,10 @@
 #ifndef SRC_VEHICLE_MODEL_H
 #define SRC_VEHICLE_MODEL_H
 
-namespace formation_planner {
-
+namespace formation_planner 
+{
+// 	定义了车体的物理参数与几何特征
+// （如轮距、长度、转向角限制），并提供用于计算车辆占用区域（如圆盘、顶点）的函数。
 class VehicleModel {
 public:
   double offset = 3;
@@ -84,7 +86,7 @@ public:
   double disc_radius;
   
   std::vector<double> disc_coefficients;
-
+  //   InitializeDiscs() 方法构造了 n_disc 个圆盘用于近似车辆形状，便于轨迹规划或碰撞检测中使用。
   void InitializeDiscs() {
     double length = wheel_base + rear_hang_length + front_hang_length;
     disc_radius = 0.5 * hypot(length / n_disc, width);
@@ -113,7 +115,7 @@ public:
     result.push_back(y + d_fc * sin(theta - offset_angle));
     return result;
   }
-
+  // GetVertexPositions() 函数用于生成障碍规避中的“膨胀顶点”包围盒。
   template<class T>
   std::vector<T> GetVertexPositions(const T &x, const T &y, const T &theta, const T &inflat) const {
     std::vector<T> result; result.reserve(vertices);
@@ -151,7 +153,9 @@ public:
   }
 
 };
-
+// 提供基于“leader-robot”的三角编队推理公式，用于计算其他机器人相对位姿。
+// 此函数和 calculateTriangleVertices 用于构造如图所示的三角形机器人阵型。
+// 其逻辑与中提到的 VVCM 几何配置的构造相符，即每个机器人位于布料顶点处。
 class FormationConfig {
 VehicleModel vehicle;
 public:
@@ -196,7 +200,7 @@ public:
     min_radius = std::max(cr_offset + tw_radius, std::sqrt(std::pow(vehicle.half_length, 2) + std::pow(cr_offset + vehicle.width / 2, 2)));
   }
 };
-
+// 提供简化的差分驱动机器人模型，仅包含半径。
 class TwoWheelModel {
 public: 
   /**
@@ -207,7 +211,8 @@ public:
   // double radius = 0.113;
   double radius = 0.113;
 };
-
+// 实现了VVCM虚拟可变绳索模型，用于给定机器人构型下
+// 解算物体在布料上的平衡位置（vo）和世界坐标下位置（po）。这是FK正向运动学的核心计算逻辑。
 class VVCM {
 public:
   struct Point {
@@ -227,18 +232,19 @@ public:
   double yv3 = sqrt(3) * xv3;
   double xv1t = 0.0;
   double yv1t = 0.0;
-  double xv2t = 1.2;
+  double xv2t = 1.6;
   double yv2t = 0.0;
   double xv3t = xv2t / 2;
   double yv3t = sqrt(3) * xv3t;
-  // double zr = 3;?
-  double zr = 2.2;
+  double zr = 3;
+  // double zr = 2.2;
   double cal_distance(Point p1, Point p2) {
     return sqrt(pow(p2.x - p1.x, 2) + pow(p2.y - p1.y, 2));
   }
   double dotProduct(Point v1, Point v2) {
     return v1.x * v2.x + v1.y * v2.y;
   }
+  //   convertLocal(...)	图 3 中局部坐标系转换	将世界坐标下三个机器人点转换为局部系
   void convertLocal(Point p1, Point p2, Point p3, Point& p1_convert, Point& p2_convert, Point& p3_convert) {
     Point p1p2(p2.x - p1.x, p2.y - p1.y);
     double length_p1p2 = cal_distance(p1, p2);
@@ -266,6 +272,7 @@ public:
 
     return true;
 }
+//     calvo(...)	公式 (8) + 拉格朗日解法	解算布料接触点 vo、物体投影 ro 和高度 zo
   void calvo(Point p1, Point p2, Point p3, Point& pvo, Point& ro, double& zo) {
     double a11 = (xv2 * xv2 - p2.x * p2.x) / xv2;
     double a12 = p2.x * (xv3 * p2.x - p3.x * xv2) / (xv2 * yv3);
@@ -282,6 +289,8 @@ public:
     zo = fabs(zr - sqrt(xvo * xvo + yvo * yvo - ro.x * ro.x - ro.y  * ro.y));
 
   }
+  // cak_direct_kinmatics(...)	算法 1 中第 3 步	整体封装 FK 求解过程，
+  // 输入为机器人位姿，输出为 vo、ro、zo 等关键变量
   void cak_direct_kinmatics(std::vector<double> pos_vec, std::vector<double>& result) {
     Point p1(pos_vec[0], pos_vec[1]);
     Point p2(pos_vec[2], pos_vec[3]);

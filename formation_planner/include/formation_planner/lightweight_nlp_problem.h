@@ -1,4 +1,6 @@
 // Created by weijian on 17/11/23.
+// 该文件的核心作用是定义一个“轻量级非线性规划问题”的求解器 LightweightProblem，
+// 用于对机器人路径进行优化，特别是处理约束条件（比如障碍物、路径长度、绳索高度等）的轨迹优化。
 #pragma once
 #include <Eigen/Dense>
 #include <memory>
@@ -10,11 +12,12 @@
 #include "environment.h"
 
 namespace formation_planner {
-
+  // LightweightProblem 是继承自 IOptimizer 的子类。
+  // IOptimizer 是一个抽象类，定义了接口 Solve()、Solve_diff_drive()、Solve_replan() 和 SolveFm()。
 class LightweightProblem: public IOptimizer {
 public:
   LightweightProblem(std::shared_ptr<PlannerConfig> config, std::shared_ptr<Environment> env);
-
+  // 对单个机器人路径进行非线性优化。
   bool Solve(
       double w_inf,
       const Constraints &profile,
@@ -22,7 +25,7 @@ public:
       FullStates &result,
       double &infeasibility,
       double &solve_time) override;
-
+  // 针对差速驱动机器人设计的优化接口，考虑非完整约束。
   bool Solve_diff_drive(
       double w_inf,
       const Constraints &profile,

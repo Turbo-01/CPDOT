@@ -6,7 +6,11 @@
  * 
  * @copyright Copyroght(c) 2024
 */
-
+// IdentifyHomotopy.h 的主要作用：
+//     组合所有机器人生成的拓扑路径；
+//     计算每组组合的代价指标（路径长度、转向角、可见性、同伦等）；
+//     筛选最优路径组合，生成 corridor constraints（高维约束超平面）供优化器使用；
+//     提供一系列路径是否相交、是否可见的几何工具函数（如判断线段相交、路径是否穿越障碍物等）。
 #ifndef _IDENTIFYHOMOTOPY_H
 #define _IDENTIFYHOMOTOPY_H
 
@@ -83,12 +87,24 @@ struct Pathset {
     double path_length;
     vector<Eigen::Vector2d> path;
 };
+// CalCombination(...)：对多个机器人生成的路径集合 raw_paths_set 进行笛卡尔组合
+// （每个机器人选一条路径，形成一个组合），
+// 同时过滤掉冗余、相交或不可行组合，并输出路径集 paths_sets 与组合索引 combinations_new。
 void CalCombination(
     const vector<vector<vector<Eigen::Vector2d>>>& raw_paths_set, 
     std::shared_ptr<formation_planner::Environment>& env, 
     std::vector<vector<Pathset>>& paths_sets, 
     std::vector<std::vector<int>>& combinations_new,
     double& filter_sort_time);
+    
+    // 作用：根据组合路径生成 corridor（超平面约束），用于构造优化问题中的空间限制。
+    // 输入：   
+    //     paths_sets：每个机器人组合路径；   
+    //     combinations_new：组合索引；   
+    //     obstacles：环境中所有障碍物；  
+    // 输出：  
+    //     hyperparam_sets：用于约束优化器的超平面集合；  
+    //     poly_vertices_sets：用于可视化和碰撞检测的实际polygon集合。
 void CalCorridors(
     const vector<vector<Pathset>> paths_sets,
     const std::vector<int> combinations_new, 

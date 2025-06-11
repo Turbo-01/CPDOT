@@ -7,6 +7,21 @@
  * @copyright Copyroght(c) 2024
 */
 
+// 这个文件是拓扑 PRM（Probabilistic RoadMap）路径规划模块的核心，其功能是在二维空间
+// 内构建一个拓扑图，并从中提取多条具有不同拓扑结构的路径，为后续多机器人规划提供多样性解
+/*
+  TopoPRM::findTopoPaths()
+│
+├─> createGraph(start, end) ─┐
+│                            ├─> GraphNode + Visibility + Guard
+├─> searchPaths()            ┘
+│
+├─> shortcutPaths()  // 局部路径优化
+│
+├─> pruneEquivalent() // 同类路径去重
+│
+└─> selectShortPaths() // 按长度或多样性挑选N条路径
+*/
 #ifndef _TOPO_PRM_H
 #define _TOPO_PRM_H
 
@@ -34,7 +49,9 @@ using std::uniform_real_distribution;
 
 namespace formation_planner {
 
-/* ---------- used for iterating all topo combination ---------- */
+/* ---------- used for iterating all topo combination ----------
+	用于遍历所有拓扑组合，用于多路径合并（组合枚举）
+*/
 class TopoIterator {
 private:
   /* data */
@@ -81,7 +98,9 @@ public:
   }
 };
 
-/* ---------- node of topo graph ---------- */
+/* ---------- node of topo graph ---------- 
+*拓扑图的结点结构，包含位置信息、邻接关系和状态
+*/
 class GraphNode {
 private:
   /* data */
@@ -110,7 +129,7 @@ public:
   int id_;
 
 };
-
+// 核心类，构建拓扑图、搜索路径、路径裁剪、离散化等
 class TopologyPRM {
 private:
   /* data */
@@ -127,9 +146,9 @@ private:
 
   // roadmap data structure, 0:start, 1:goal, 2-n: others
   list<GraphNode::Ptr> graph_;
-  vector<vector<Eigen::Vector2d>> raw_paths_;
-  vector<vector<Eigen::Vector2d>> short_paths_;
-  vector<vector<Eigen::Vector2d>> final_paths_;
+  vector<vector<Eigen::Vector2d>> raw_paths_;    // 初始路径集
+  vector<vector<Eigen::Vector2d>> short_paths_;  // shortcut优化后路径
+  vector<vector<Eigen::Vector2d>> final_paths_;  // 最终保留路径
   // vector<Eigen::Vector2d> start_pts_, end_pts_;
 
   // raycasting
@@ -154,8 +173,13 @@ private:
   /* create topological roadmap */
   /* path searching, shortening, pruning and merging */
   // create the graph
+  // createGraph() 创建可视图（PRM图）并建立 Guard/Connector 节点
   list<GraphNode::Ptr> createGraph(Eigen::Vector2d start, Eigen::Vector2d end, const double& rectangle_ratio);
-  vector<vector<Eigen::Vector2d>> searchPaths();
+  vector<vector<Eigen::Vector2d>> searchPaths();//在图中搜索从起点到终点的可行路径，生成多个拓扑不同路径
+  
+  // shortcutPaths() 对路径进行迭代剪枝（如删除不必要的中间点）
+  // pruneEquivalent() 删除拓扑结构重复的路径（基于相似性阈值）
+  // selectShortPaths() 从中筛选代表性路径（如最短或覆盖多样性）
   void shortcutPaths();
   vector<vector<Eigen::Vector2d>> pruneEquivalent(vector<vector<Eigen::Vector2d>>& paths);
   vector<vector<Eigen::Vector2d>> selectShortPaths(vector<vector<Eigen::Vector2d>>& paths, int step);
@@ -189,7 +213,7 @@ public:
   double clearance_;
 
   TopologyPRM(
-      std::shared_ptr<PlannerConfig> config,
+      std::shared_ptr<PlannerConfig> config, //config_：规划器参数（如最大采样次数、剪枝阈值等）
       std::shared_ptr<Environment> env): config_(std::move(config)), env_(std::move(env)
   ){}
   // ~TopologyPRM();
@@ -197,7 +221,7 @@ public:
   void init(ros::NodeHandle& nh);
 
   void findTopoPaths(Eigen::Vector2d start, Eigen::Vector2d end, list<GraphNode::Ptr>& graph,
-                     vector<vector<Eigen::Vector2d>>& raw_paths,
+                     vector<vector<Eigen::Vector2d>>& raw_paths,  // 初始路径集
                      vector<vector<Eigen::Vector2d>>& filtered_paths,
                      vector<vector<Eigen::Vector2d>>& select_paths,
                      double& total_time,

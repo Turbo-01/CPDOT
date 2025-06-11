@@ -6,6 +6,7 @@
  * 
  * @copyright Copyroght(c) 2023
 */
+// 该文件定义了一组用于YAML文件的读取、写入与格式转换的函数接口，在路径规划与轨迹管理中充当“数据输入输出”接口：
 #include "optimizer_interface.h"
 #include <iostream>
 #include <fstream>
