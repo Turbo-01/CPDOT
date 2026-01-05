@@ -4,7 +4,7 @@
  * brief topological PRM
  * data 2024-4-2
  * 
- * @copyright Copyroght(c) 2024
+ * @copyright Copyroght(c) 2    024
 */   
 // IdentifyHomotopy.h 的主要作用：
 //     组合所有机器人生成的拓扑路径；
