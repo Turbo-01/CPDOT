@@ -153,6 +153,8 @@ std::string generateLinks(int id, double x, double y, double z, double roll, dou
 
 std::string generateRedObstacle(int id, double x, double y, double z, double roll, double pitch, double yaw, 
     double obs_x, double obs_y, double height) {
+          // 将中心高度设置为障碍物半高
+    z = height / 2.0;
     std::string obstacle = R"(
     <model name="pink_obstacle_)"+ std::to_string(id) +R"(">
       <static>true</static>
@@ -176,6 +178,8 @@ std::string generateRedObstacle(int id, double x, double y, double z, double rol
 
 std::string generatePinkObstacle(int id, double x, double y, double z, double roll, double pitch, double yaw, 
     double obs_x, double obs_y, double height) {
+          // 将中心高度设置为障碍物半高
+    z = height / 2.0;
     std::string obstacle = R"(
     <model name="pink_obstacle_)"+ std::to_string(id) +R"(">
       <static>true</static>
@@ -258,7 +262,7 @@ std::string generateOrangeRectangle(int id, double x, double y, double z, double
 int main() {
     VVCM vvcm;
     double z_init = 0;
-    int num_obs = 30;
+    int num_obs = 40;
     double po_x = 0.0, po_y = 0.0, po_z = 0.0;
     double x_s = 0.0, y_s = 0.0, x_g = 0.0, y_g = 0.0;
     std::vector<std::vector<double>> pos_3d;
@@ -272,7 +276,7 @@ int main() {
     std::string file_back = ".yaml";
     int traj_ind = 1000;
     double obj_x = 0.0, obj_y = 0.0;
-	  std::vector<Trajectory_temp> traj_set;
+	  std::vector<Trajectory_temp> traj_set;   // 存储每个机器人的轨迹
 	  traj_set.resize(num_robot_);
     for (int i = 0; i < num_robot_; i++) {
         auto traj_temp = generate_traj(file_front + "traj_" + std::to_string(num_robot_)+ std::to_string(i) + std::to_string(1000) + ".yaml");
@@ -284,7 +288,7 @@ int main() {
     obj_y /= num_robot_;
     for (int j = 0; j < num_robot_; j++) {
       robot_pos_set.push_back({traj_set[j][0].x, traj_set[j][0].y});
-      x_s += traj_set[j][0].x;
+      x_s += traj_set[j][0].x; //traj_set[j] 表示第 j 个机器人的完整轨迹；假设每个机器人轨迹帧数一致，遍历每一帧 i
       y_s += traj_set[j][0].y;
       x_g += traj_set[j][traj_set[j].size() - 1].x;
       y_g += traj_set[j][traj_set[j].size() - 1].y;
@@ -346,14 +350,16 @@ int main() {
     std::vector<std::vector<double>> obs_list = readVectorsFromYAML(package_path + "/traj_result/obstacle_" + std::to_string(num_obs) + ".yaml");
     auto height_set = readVectorsFromYAML(package_path + "/traj_result/obs_height_" + std::to_string(num_obs) + ".yaml");
     // write obstacles
+    // write the red and pink obstacles障碍物信息
     for (int i = 0; i < obs_list.size(); i++) {
         double x = obs_list[i][0]; 
         double y = obs_list[i][1];
-        double z = 0.0;
+        // double z = 0.0;
         double roll = 0;
         double pitch = 0;
         double yaw = obs_list[i][2];
         double height = height_set[0][i];
+        double z = height / 2.0;
         if ((0 < i && i < 15) || (30 <= i && i < 65)) {
           file << generateRedObstacle(i, x, y, z, roll, pitch, yaw, 1.5, 0.75, height) << std::endl;
         }

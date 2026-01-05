@@ -363,7 +363,7 @@ std::vector<math::Pose> InterpolatePath(
     double step_size) {
   std::vector<math::Pose> result;
   ob::ScopedState<> state(space);
-
+  
   bool first_time = false;
   int sample_count = std::max(1, static_cast<int>(ceil(path.length() / step_size)));
 
